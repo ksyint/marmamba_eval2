@@ -1,0 +1,11 @@
+-r base.txt
+
+# Layers and helpers the four backbones import.
+timm>=1.0
+einops>=0.8
+
+# Perceptual metric (skip with --no-lpips).
+lpips>=0.1.4
+
+# MACs in scripts/profile_models.py.
+thop>=0.1.1

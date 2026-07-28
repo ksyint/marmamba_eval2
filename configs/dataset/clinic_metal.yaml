@@ -1,0 +1,11 @@
+includes: default
+
+data:
+  name: clinic_metal
+  root: data/clinic/test
+  size: 416
+
+eval:
+  test_mode: has_metal
+  lpips: false
+  save_images: true

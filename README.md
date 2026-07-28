@@ -1,105 +1,187 @@
-## MARMamba
+# mareval
 
-This is the source code for the paper "**Balancing Efficiency and Restoration: Lightweight Mamba-Based Model for CT Metal Artifact Reduction**". Accepted by **IEEE Transactions on Radiation and Plasma Medical Sciences**.
+**Evaluation-only toolkit for the MARMamba CT metal-artifact-reduction models.**
 
-Paper link: [MARMamba](https://ieeexplore.ieee.org/document/11437542)
+Reference implementation of the evaluation protocol from *Balancing Efficiency
+and Restoration: Lightweight Mamba-Based Model for CT Metal Artifact Reduction*
+(IEEE TRPMS, [paper](https://ieeexplore.ieee.org/document/11437542)), extracted
+from the original repository and reorganised so that **all four backbones run
+from one command with weights picked up from a directory**.
 
-### Architecture
+No training code. This repository runs inference, scores it, and profiles
+efficiency.
 
-![Model Architecture](./Figures/Backbone.png)
+---
 
-### Requirement
+## In one minute
 
-The project is built with Python 3.12.3, CUDA 12.1 and Mamba 2.2.4. Using the following command to install dependency packages:
+```bash
+# 1. install (CPU-only path -- enough for the tests and dataset checks)
+pip install -r requirements/base.txt -r requirements/dev.txt
+pip install -e . --no-deps
 
-```
-pip install -r requirements.txt
-```
+# 2. confirm the setup: deps, GPU, which checkpoints are present, configs
+python scripts/check_setup.py
 
-Specifically, our project requires the following libraries:
+# 3. check the dataset before spending an hour on it
+python tools/data/verify_data.py --dataset syn --root /data/SynDeepLesion --deep
 
-```
-blobfile==3.0.0
-einops==0.8.1
-h5py==3.12.1
-lpips==0.1.4
-mamba_ssm==2.2.4
-matplotlib==3.10.1
-nibabel==5.3.2
-numpy==2.2.3
-opencv_python==4.11.0.86
-Pillow==11.1.0
-scipy==1.15.2
-thop==0.1.1.post2209072238
-timm==1.0.15
-torch==2.3.0+cu121
-torchvision==0.18.0+cu121
-
+# 4. evaluate
+python scripts/evaluate_syn.py -m marmamba --data-root /data/SynDeepLesion
 ```
 
-### Checkpoint
+For GPU evaluation see [docs/installation.md](docs/installation.md) — in
+particular the `mamba_ssm` section, which is the one genuinely fiddly step.
 
-MARMamba checkpoint is available at path `checkpoint/MARMamba_ckpt`
+## The four models
 
-## Document Introduction
+| Name | Class | Weights shipped | Needs `mamba_ssm` |
+| --- | --- | --- | --- |
+| `marmamba` | `MambaFormer` | yes (`checkpoints/MARMamba_ckpt`) | **yes** |
+| `marvit` | `ViTFormer` | no | no |
+| `marformer` | `MARformer` | no | no |
+| `marpvt` | `PVTFormer` | no | no |
 
-The codes of MARMamba, MARViT, MARformer, and MARPVT are available at `model/`.
-
-The `utils/` directory includes code related to training and test data processing and evaluation metrics.
-
-### Datasets
-
-[SynDeepLesion](https://github.com/hongwang01/SynDeepLesion): For training and testing.
-
-[CLINIC-metal](https://github.com/MIRACLE-Center/CTPelvic1K): For visual comparison.
-
-### Training
-
-We trained MARMamba on a single RTX 3090. Using the following command to train MARMamba:
-
-```
-python train_step.py -learning_rate 0.0002 -num_steps 100000 -train_batch_size 8 -crop_size 256 256 -warm_up True -save_step 1000 -Tmax 1000 -exp_name checkpoint/syn -train_data_dir /root/autodl-tmp/SynDeepLesion -val_data_dir /root/autodl-tmp/SynDeepLesion
+```bash
+python scripts/evaluate_syn.py -m marvit --data-root /data/SynDeepLesion
+python scripts/evaluate_syn.py -m marpvt --checkpoint /mnt/weights/run7/best.pth ...
 ```
 
-We also provide an auto-training script named `run.py` for training by using strategy mentioned in our paper. Modify the parameters in `run.py` and then execute `python run.py` to train.
+Only MARMamba's weights were released upstream. Drop the others into
+`checkpoints/` under any conventional name and they are found automatically —
+see [checkpoints/README.md](checkpoints/README.md). Efficiency comparisons need
+no weights at all:
 
-### Testing
-
-For inference and evaluation on **SynDeepLesion** dataset, run the following command in the `test/` path:
-
-```
-python test_deeplesion.py -save_place ./metal -checkpoint ../checkpoint/MARMamba_ckpt -val_data_dir /root/autodl-tmp/SynDeepLesion -test_mode no_metal
-```
-
-If you need to evaluate including the metal regions, change the parameter `-test_mode no_metal` to `-test_mode has_metal`.
-
-To evaluate on **CLINIC-metal** dataset, run the following command in the `test/`path:
-
-```
-python test_clinic.py --save_path ./real --checkpoint ../checkpoint/MARMamba_ckpt --data_path /root/autodl-tmp/clinic/test
+```bash
+python scripts/profile_models.py --no-weights
 ```
 
-### Comparison Results
+> **`mamba_ssm` is only needed for MARMamba.** Upstream all four model files
+> import it at module level, but in three of them the Mamba block sits inside a
+> commented-out region and is never used. That import is lazy here, so you can
+> evaluate MARViT / MARformer / MARPVT without the CUDA compile.
 
-<details>
-<summary><strong>Different Scales of Metal (Includes metal areas)</strong> (click to expand) </summary>
-    <img src='Figures/has_metal_large_medium.png'>
-  	<img src='Figures/has_metal_small_tiny.png'>
-</details>
+## Commands
 
-<details>
-<summary><strong>Different Scales of Metal (not including metal areas)</strong> (click to expand) </summary>
-    <img src='Figures/no_metal_large_medium.png'>
-  	<img src='Figures/no_metal_small_tiny.png'>
-</details>
+| Command | Does |
+| --- | --- |
+| `scripts/check_setup.py` | dependencies, GPU, checkpoints, configs, datasets |
+| `scripts/evaluate_syn.py` | SynDeepLesion — PSNR / SSIM / RMSE / LPIPS per metal size |
+| `scripts/evaluate_clinic.py` | CLINIC-metal — qualitative figures (no ground truth exists) |
+| `scripts/profile_models.py` | parameters, MACs, latency, peak memory |
+| `scripts/compare_models.py` | cross-run comparison table |
+| `scripts/rescore.py` | re-score saved images without re-running the model |
+| `tools/data/verify_data.py` | dataset layout and integrity |
 
-<details>
-<summary><strong>MACs and Memory</strong> (click to expand) </summary>
-    <img src='Figures/mac_memory.png'>
-</details>
+Full reference: [docs/usage.md](docs/usage.md).
 
+## Output
 
-<details>
-<summary><strong>Visual Comparsion on CLINIC-metal</strong> (click to expand) </summary>
-    <img src='Figures/real.png'>
-</details>
+```
+results/marmamba_no_metal_20260728-101500/
+├── summary.json      grouped mean ± std, latency, environment, resolved config
+├── per_image.csv     one row per (case, metal mask) pair
+├── report.md         the markdown table
+└── Large/{output,gt,mask}/*.png      (Medium/, Small/, Tiny/ likewise)
+```
+
+```
+| Group  |   N | PSNR         | SSIM            | RMSE        | LPIPS           |
+| ------ | --: | -----------: | --------------: | ----------: | --------------: |
+| Large  | 600 | 38.42 ± 2.11 | 0.9821 ± 0.0093 | 3.41 ± 0.88 | 0.0412 ± 0.0121 |
+...
+```
+
+*(illustrative layout, not measured numbers)*
+
+## Docker
+
+```bash
+docker compose -f docker/docker-compose.yml run --rm mareval-cpu pytest tests -q
+docker compose -f docker/docker-compose.yml run --rm mareval \
+    python scripts/evaluate_syn.py -m marmamba --data-root /workspace/data/SynDeepLesion
+```
+
+The CUDA image builds `mamba-ssm` from source; skip it with
+`--build-arg BUILD_MAMBA=false` if you only need the other three backbones.
+
+## Datasets
+
+Neither is redistributed. Both are gated.
+
+| | Purpose | Ground truth | Source |
+| --- | --- | --- | --- |
+| SynDeepLesion | quantitative | yes (synthetic) | [hongwang01/SynDeepLesion](https://github.com/hongwang01/SynDeepLesion) |
+| CLINIC-metal | qualitative | **no** | [CTPelvic1K](https://github.com/MIRACLE-Center/CTPelvic1K) |
+
+Layouts, download steps and verification: [docs/datasets.md](docs/datasets.md).
+
+## Two things that affect your numbers
+
+**`--test-mode`** — `no_metal` (default) zeroes the metal region in both
+prediction and target before scoring, which is the paper's headline setting.
+`has_metal` scores the full image and gives systematically higher numbers. The
+two are not comparable.
+
+**`eval.metric_source`** — `png` (default) reproduces the published protocol,
+which writes 8-bit PNGs and re-reads them before scoring. It is lossy but it is
+what produced the paper's numbers. `tensor` is lossless and slightly different;
+never mix the two in one comparison.
+
+Details, plus why latencies here are higher than upstream's (upstream timed
+CUDA without synchronising): [docs/metrics.md](docs/metrics.md).
+
+## Tests
+
+```bash
+pytest tests -q      # 123 tests, ~3 s, no GPU / torch / dataset required
+```
+
+The suite builds miniature SynDeepLesion and CLINIC-metal trees with the real
+directory structures and HDF5/NIfTI keys, so the loaders, metric pipeline,
+config layer and checkpoint discovery are all exercised on any machine. Tests
+needing a real forward pass are marked `@pytest.mark.torch` and skip when torch
+is absent.
+
+## What changed from upstream
+
+Model definitions and the PSNR/SSIM implementations are vendored unchanged.
+The fixes are portability and correctness ones — the `module.` prefix in the
+released checkpoint, unsynchronised CUDA timing, `mamba_ssm` required for
+models that do not use it, a wrong CLINIC path silently producing an empty run.
+Each is listed with its reason, along with what was deliberately *not* changed,
+in [docs/changes_from_upstream.md](docs/changes_from_upstream.md).
+
+## Verification status
+
+Honest accounting of what has actually been run:
+
+| | Status |
+| --- | --- |
+| Dataset loaders, mask grouping, verification | tested against synthetic fixtures |
+| Metrics, both scoring paths, aggregation | tested, including in-memory vs on-disk agreement |
+| Config composition, validation, CLI parsing | tested |
+| Checkpoint discovery, `module.` stripping, payload unwrapping | tested, including against the real shipped checkpoint |
+| **Model forward passes, GPU inference, LPIPS, MACs** | **not executed** — no GPU, torch or `mamba_ssm` in the authoring environment |
+
+The last row means the model-loading and inference code paths are reviewed but
+unrun. Start with `--limit 2 --no-lpips` on a real machine before launching a
+full evaluation.
+
+## Citation
+
+```bibtex
+@article{marmamba2026,
+  title   = {Balancing Efficiency and Restoration: Lightweight Mamba-Based Model
+             for CT Metal Artifact Reduction},
+  journal = {IEEE Transactions on Radiation and Plasma Medical Sciences},
+  year    = {2026},
+  url     = {https://ieeexplore.ieee.org/document/11437542}
+}
+```
+
+## License
+
+MIT for the code in this repository (see [LICENSE](LICENSE)). Vendored upstream
+sources, model weights and datasets keep their own terms — see
+[NOTICE](NOTICE).

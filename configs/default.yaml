@@ -1,0 +1,32 @@
+seed: 19
+deterministic: false
+device: auto
+
+model:
+  name: marmamba
+  checkpoint_dir: checkpoints
+  checkpoint: null
+  strict: true
+  data_parallel: false
+  overrides: {}
+
+data:
+  name: syn_deeplesion
+  root: null
+  size: 416
+  limit: null
+  mask_indices: null
+  groups: null
+
+eval:
+  test_mode: no_metal
+  metric_source: png
+  lpips: true
+  lpips_net: vgg
+  save_images: true
+  warmup: 3
+  output_dir: results
+
+profile:
+  input_size: [1, 1, 416, 416]
+  repeats: 50

@@ -1,0 +1,34 @@
+# Slim CPU image: no CUDA, no mamba-ssm.
+#
+# Enough for the test suite, dataset verification, config work, re-scoring
+# saved images and comparison tables. Model inference technically runs on CPU
+# for the three non-Mamba backbones, but it is far too slow for a full test
+# set and the latencies are not comparable with the paper.
+#
+#   docker build -f docker/Dockerfile.cpu -t mareval:cpu .
+#   docker run --rm -it mareval:cpu pytest tests -q
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY requirements/ /workspace/requirements/
+RUN pip install -r requirements/base.txt -r requirements/dev.txt \
+    && pip uninstall -y opencv-python \
+    && pip install opencv-python-headless>=4.8
+
+COPY . /workspace
+RUN pip install -e . --no-deps
+
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["pytest", "tests", "-q"]
