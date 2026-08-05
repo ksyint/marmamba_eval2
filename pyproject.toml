@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mareval"
+description = "Evaluation-only toolkit for the MARMamba CT metal-artifact-reduction model family"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+keywords = ["ct", "metal-artifact-reduction", "medical-imaging", "mamba", "evaluation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dynamic = ["version", "dependencies", "optional-dependencies"]
+
+[project.urls]
+Paper = "https://ieeexplore.ieee.org/document/11437542"
+
+[project.scripts]
+mareval-check = "scripts.check_setup:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mareval.version.__version__" }
+dependencies = { file = ["requirements/base.txt"] }
+
+[tool.setuptools.dynamic.optional-dependencies]
+models = { file = ["requirements/models.txt"] }
+mamba = { file = ["requirements/mamba.txt"] }
+dev = { file = ["requirements/dev.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["mareval*"]
+
+[tool.setuptools.package-data]
+"*" = ["configs/**/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "torch: requires PyTorch",
+    "gpu: requires a CUDA device",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+exclude = ["mareval/models/mamba.py", "mareval/models/vit.py",
+           "mareval/models/pvt.py", "mareval/models/marformer.py",
+           "results", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501", "F401", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]
+"tools/**/*.py" = ["E402"]
+"tests/*.py" = ["E402"]

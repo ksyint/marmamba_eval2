@@ -1,0 +1,49 @@
+seed: 19
+deterministic: false
+device: auto
+
+model:
+  name: marmamba
+  checkpoint_dir: checkpoints
+  checkpoint: null
+  strict: true
+  data_parallel: false
+  overrides: {}
+
+data:
+  name: syn_deeplesion
+  root: null
+  size: 416
+  limit: null
+  mask_indices: null
+  groups: null
+
+eval:
+  test_mode: no_metal
+  metric_source: png
+  lpips: true
+  lpips_net: vgg
+  save_images: true
+  warmup: 3
+  output_dir: results
+
+  # Which metric families to compute. "core" alone reproduces the published
+  # protocol exactly. Add families to widen the evaluation; they only ever
+  # append columns. Families: core, perceptual, fullref, ct, spatial, all.
+  #   metrics: [core, fullref, ct, spatial]
+  metrics: [core]
+
+  # DISTS needs `piq`; LPIPS is controlled by eval.lpips above.
+  dists: false
+
+  # Hounsfield conversion for the CT family. mode=identity reports in the
+  # stored unit and is the only setting that is correct without knowing how
+  # the dataset was scaled -- metric names carry a [HU] suffix only once a
+  # real scale is configured here.
+  #   hu: {mode: mu_water, scale: 0.002, mu_water: 0.192}
+  #   hu: {mode: linear, slope: 1000.0, intercept: -1000.0}
+  hu: {mode: identity}
+
+profile:
+  input_size: [1, 1, 416, 416]
+  repeats: 50

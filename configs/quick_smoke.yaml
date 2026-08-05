@@ -1,0 +1,12 @@
+includes: default
+
+data:
+  name: syn_deeplesion
+  limit: 2
+  mask_indices: [0, 1]
+  size: 128
+
+eval:
+  lpips: false
+  save_images: false
+  warmup: 0

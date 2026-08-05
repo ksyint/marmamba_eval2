@@ -1,0 +1,12 @@
+# Core evaluation stack. Enough to run the dataset loaders, the metric
+# pipeline, the config layer and the whole test suite -- no GPU, no torch.
+numpy>=1.24
+scipy>=1.10
+scikit-image>=0.21
+opencv-python>=4.8
+Pillow>=10.0
+h5py>=3.10
+omegaconf>=2.3
+tqdm>=4.66
+matplotlib>=3.7
+nibabel>=5.2

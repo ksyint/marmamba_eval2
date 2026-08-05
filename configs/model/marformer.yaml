@@ -1,0 +1,9 @@
+includes: default
+
+model:
+  name: marformer
+  overrides:
+    in_channels: 1
+    dim: 12
+    depth: [1, 2, 2, 4]
+    num_heads: [4, 6, 6, 8]

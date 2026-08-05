@@ -1,0 +1,8 @@
+includes: default
+
+model:
+  name: marmamba
+  overrides:
+    in_channels: 1
+    dim: 12
+    depth: [1, 2, 2, 4, 1]

@@ -1,0 +1,9 @@
+# PyTorch built against CUDA 12.1, matching the versions the checkpoints were
+# trained with. These wheels are NOT on the default PyPI index -- install with:
+#
+#   pip install -r requirements/torch-cu121.txt --index-url https://download.pytorch.org/whl/cu121
+#
+# The upstream requirements.txt lists "torch==2.3.0+cu121" with no index URL,
+# which fails on a clean machine.
+torch==2.3.0+cu121
+torchvision==0.18.0+cu121

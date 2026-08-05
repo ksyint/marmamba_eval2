@@ -1,0 +1,34 @@
+mareval
+=======
+
+This repository is an evaluation-only derivative of the MARMamba source code
+released with the paper "Balancing Efficiency and Restoration: Lightweight
+Mamba-Based Model for CT Metal Artifact Reduction" (IEEE Transactions on
+Radiation and Plasma Medical Sciences, https://ieeexplore.ieee.org/document/11437542).
+
+Vendored from upstream
+----------------------
+* mareval/models/{mamba,vit,marformer,pvt}.py — the four backbone definitions,
+  unchanged except that the module-level `from mamba_ssm import Mamba` was made
+  lazy. Upstream all four import it, but only MARMamba uses it: in the other
+  three the Mamba block sits inside a triple-quoted region.
+* mareval/metrics/image.py — PSNR / SSIM / YCbCr conversion, themselves adapted
+  by the upstream authors from SwinIR (https://github.com/JingyunLiang/SwinIR).
+  Only `calculate_rmse` was rewritten, from torch to numpy; the arithmetic is
+  identical.
+* checkpoints/MARMamba_ckpt — the released MARMamba weights.
+
+Not included
+------------
+Training code is deliberately absent. Datasets are not redistributed; see
+docs/datasets.md for how to obtain them from their original sources, and
+comply with each dataset's own license:
+
+* SynDeepLesion — https://github.com/hongwang01/SynDeepLesion
+* DeepLesion (its source) — NIH Clinical Center
+* CLINIC-metal / CTPelvic1K — https://github.com/MIRACLE-Center/CTPelvic1K
+
+Third-party models used at run time (CLIP-free, but not weight-free): the LPIPS
+metric downloads a VGG backbone on first use, under its own license.
+
+If you use this code, please cite the original paper.

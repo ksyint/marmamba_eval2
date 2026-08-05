@@ -1,0 +1,12 @@
+-r models.txt
+
+# MARMamba only. These compile CUDA kernels at install time and therefore need
+# nvcc, a CUDA toolkit matching your torch build, and a GPU at run time.
+# MARViT, MARformer and MARPVT do NOT need this file -- upstream imported
+# mamba_ssm at module level in all four files, but only MARMamba uses it.
+#
+# Install torch first; the build reads it to pick an ABI.
+#   pip install -r requirements/torch-cu121.txt --index-url https://download.pytorch.org/whl/cu121
+#   pip install -r requirements/mamba.txt --no-build-isolation
+causal-conv1d>=1.4.0
+mamba-ssm==2.2.4

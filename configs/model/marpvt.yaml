@@ -1,0 +1,10 @@
+includes: default
+
+model:
+  name: marpvt
+  overrides:
+    in_channels: 1
+    dim: 12
+    depth: [1, 2, 2, 4, 1]
+    num_heads: [4, 6, 6, 8]
+    sra_size: [7, 7, 7, 7]

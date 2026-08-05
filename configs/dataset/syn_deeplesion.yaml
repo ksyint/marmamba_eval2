@@ -1,0 +1,11 @@
+includes: default
+
+data:
+  name: syn_deeplesion
+  root: data/SynDeepLesion
+  size: 416
+
+eval:
+  test_mode: no_metal
+  metric_source: png
+  lpips: true

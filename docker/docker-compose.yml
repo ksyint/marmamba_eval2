@@ -1,0 +1,44 @@
+# Two services over one checkout.
+#
+#   docker compose run --rm mareval-cpu pytest tests -q
+#   docker compose run --rm mareval python scripts/check_setup.py
+#   docker compose run --rm mareval \
+#       python scripts/evaluate_syn.py -m marmamba --data-root /workspace/data/SynDeepLesion
+#
+# Weights and datasets are bind-mounted read-only: neither belongs in an image
+# layer, and read-only makes an accidental overwrite impossible.
+services:
+  mareval:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        BUILD_MAMBA: "true"
+    image: mareval:cuda
+    volumes:
+      - ../checkpoints:/workspace/checkpoints:ro
+      - ../data:/workspace/data:ro
+      - ../results:/workspace/results
+      - ../configs:/workspace/configs
+      - torch-cache:/root/.cache/torch
+    shm_size: "8gb"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: python scripts/check_setup.py
+
+  mareval-cpu:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cpu
+    image: mareval:cpu
+    volumes:
+      - ../:/workspace
+    command: pytest tests -q
+
+volumes:
+  torch-cache:

@@ -1,0 +1,15 @@
+-r base.txt
+
+# Layers and helpers the four backbones import.
+timm>=1.0
+einops>=0.8
+
+# Perceptual metrics.
+# LPIPS: skip with --no-lpips.
+# piq: only needed for DISTS (eval.dists=true). The five full-reference
+# metrics in mareval/metrics/fullref.py are pure numpy/scipy and need neither.
+lpips>=0.1.4
+piq>=0.8.0
+
+# MACs in scripts/profile_models.py.
+thop>=0.1.1

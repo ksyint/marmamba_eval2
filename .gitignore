@@ -1,0 +1,32 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Datasets and results: large and regenerable.
+# NOTE: this pattern must stay anchored.  A bare "data/" matches at ANY depth,
+# which silently excluded the mareval/data/ package from the eval2 branch --
+# every script importing mareval.data.syn_deeplesion failed on a fresh clone.
+/data/
+results/
+*.nii
+*.nii.gz
+*.h5
+!tests/**/*.h5
+
+# Model weights: keep the shipped MARMamba checkpoint, ignore the rest
+checkpoints/*
+!checkpoints/README.md
+!checkpoints/MARMamba_ckpt
+
+.idea/
+.vscode/
+.DS_Store
